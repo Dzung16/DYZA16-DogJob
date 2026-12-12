@@ -1,0 +1,23 @@
+version: 'DogJob-1.0.{build}'
+image: Visual Studio 2022
+branches:
+  only:
+    - main
+test: off
+build_script:
+  - ps: |
+      $ErrorActionPreference = 'Stop'
+      $zip = 'DYZA16-DogJob-SP-V1-Source.zip'
+      if (!(Test-Path -LiteralPath $zip)) { throw 'Upload the original source ZIP into repository root' }
+      if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne '0e62417ec62a03e551a597f84ca1e71d0aecc5ad2a6f80499df089821f898555') { throw 'Source ZIP checksum mismatch' }
+      Expand-Archive -LiteralPath $zip -DestinationPath source -Force
+      Set-Location source
+      dotnet build Dyza16DogJob.csproj -c Release
+      if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
+      New-Item -ItemType Directory -Force dist/scripts | Out-Null
+      Copy-Item bin/Release/net48/Dyza16DogJob.dll dist/scripts/
+      Copy-Item scripts/Dyza16DogJob.ini dist/scripts/
+      Compress-Archive -Path dist/scripts -DestinationPath ../DYZA16-DogJob-SP-V1.zip -Force
+artifacts:
+  - path: DYZA16-DogJob-SP-V1.zip
+    name: DogJob-SP
